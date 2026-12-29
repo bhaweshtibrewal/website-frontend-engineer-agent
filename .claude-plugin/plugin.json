@@ -1,0 +1,12 @@
+{
+  "name": "website-frontend-engineer-agent",
+  "description": "Builds and audits marketing site pages: sections from a component kit, light and dark tones, accessible motion and charts, share images, search metadata and a whole-site finish audit for contrast, overflow and console errors. Also holds a performance budget, phone-first lead forms and page-builder rules. It ships a Playwright finish audit script. Use it to build or port a page section, fix a theme leftover, audit a site before launch or prepare a page for review.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "homepage": "https://github.com/bhaweshtibrewal/website-frontend-engineer-agent",
+  "repository": "https://github.com/bhaweshtibrewal/website-frontend-engineer-agent",
+  "license": "Apache-2.0",
+  "keywords": ["engineering", "agent skill", "xtarvrse"]
+}

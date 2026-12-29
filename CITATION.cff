@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "Website Frontend Engineer Agent"
+abstract: "Website Frontend Engineer Agent: AI website builder agent. It builds marketing site pages from a component kit with light and dark tones, accessible motion, share images and search metadata, then audits the whole site. Works in Claude Code and any agent that reads AGENTS.md. Free and open source under Apache-2.0."
+authors:
+  - given-names: "Bhawesh"
+    family-names: "Tibrewal"
+repository-code: "https://github.com/bhaweshtibrewal/website-frontend-engineer-agent"
+url: "https://github.com/bhaweshtibrewal/xtarvrse-skills"
+license: Apache-2.0
+version: "0.1.0"
+date-released: 2026-12-30
+keywords:
+  - "AI website builder agent"
+  - "landing page builder"
+  - "marketing website"
+  - "SEO metadata"
+  - "accessible animation"
+  - "whole-site audit"
+  - "Claude Code skill for websites"
+  - "AI agent skill"
+  - "Agent Skills format"
+  - "Claude skill"
+  - "Claude Code skill"
+  - "ChatGPT skill"
+  - "Gemini skill"
+  - "Codex skill"
+  - "AGENTS.md"
