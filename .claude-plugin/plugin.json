@@ -1,7 +1,7 @@
 {
   "name": "website-frontend-engineer-agent",
   "description": "Use when a marketing site page needs building or checking: a new homepage section from a design, a prototype page ported into your site, dark leftovers in a light theme, a lead form, share images and structured data for blog posts or a whole-site audit for contrast, overflow and console errors before launch. Builds from your component kit, handles light and dark, reduced motion and charts and measures speed on a phone before and after. Includes a Playwright audit script. Not for screens inside an app (use app-frontend-engineer-agent), robots, sitemap and llms.txt (use seo-implementation-engineer-agent) or moving a site to a new platform (use website-migration-specialist-agent).",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
