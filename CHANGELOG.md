@@ -2,6 +2,12 @@
 
 All notable changes to Website frontend engineer are listed here. Versions follow semantic versioning.
 
+## v0.2.0
+
+- New README: what it does is shown first, with every earlier section kept below.
+- The skill description starts with the tasks it is for, so an agent can match a request to it.
+- The crew hub is now https://github.com/bhaweshtibrewal/ai-agents. Install from it with `website-frontend-engineer-agent@bhaweshtibrewal`.
+
 ## v0.1.0
 
 - First draft, scaffolded from the Xtarvrse Skills template.

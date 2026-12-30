@@ -1,13 +1,13 @@
 ---
 name: website-frontend-engineer-agent
 description: >-
-  Builds and audits marketing site pages: sections from a component kit, light and dark tones, accessible motion and charts, share images, search metadata and a whole-site finish audit for contrast, overflow and console errors. Also holds a performance budget, phone-first lead forms and page-builder rules. It ships a Playwright finish audit script. Use it to build or port a page section, fix a theme leftover, audit a site before launch or prepare a page for review.
+  Use when a marketing site page needs building or checking: a new homepage section from a design, a prototype page ported into your site, dark leftovers in a light theme, a lead form, share images and structured data for blog posts or a whole-site audit for contrast, overflow and console errors before launch. Builds from your component kit, handles light and dark, reduced motion and charts and measures speed on a phone before and after. Includes a Playwright audit script. Not for screens inside an app (use app-frontend-engineer-agent), robots, sitemap and llms.txt (use seo-implementation-engineer-agent) or moving a site to a new platform (use website-migration-specialist-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/website-frontend-engineer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Website Frontend Engineer Agent
@@ -180,8 +180,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `website-frontend-engineer-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/website-frontend-engineer-agent and opens a pull request that adds the
-  text to `skills/website-frontend-engineer-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/website-frontend-engineer-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 
