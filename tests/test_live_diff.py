@@ -129,3 +129,77 @@ def test_nothing_compared_is_never_a_pass():
         for argv in ((tmp, s), (s, "http://127.0.0.1:9"), ("http://127.0.0.1:9", s), (s, tmp + "/no"), (s, s, "--pages", str(empty)), (s, s, "--pages", "/no.txt")):
             rc, out, err = run(*argv)
             assert rc == 2 and "Nothing is lost" not in out and "stopped" in err, (argv, out, err)
+
+
+def test_long_rows_of_digits_do_not_stand_still():
+    import time
+    begin = time.monotonic()
+    for text in ("1," * 300_000, "[your" * 60_000, "{{" * 100_000, "$1," * 100_000):
+        assert pair("<p>%s 29 €</p>" % text, "<p>%s 39 €</p>" % text)[0] == 1
+    took = time.monotonic() - begin
+    assert took < 20, took
+    assert list(L.money("1.234,50 € and 12 EUR and $1,234.50 and v1.29 €")) == ["1.234,50€", "12EUR", "$1,234.50"]
+
+
+def test_broken_addresses_and_data_do_not_end_the_run():
+    odd = "<link rel=canonical href='http://[x'><a href='http://[x'>x</a><a href='/a.html'>a</a><script type='application/ld+json'>{'@type':[{}]}</script>"
+    files = {"index.html": odd, "a.html": "<h1>A</h1> http://localhost[x"}
+    with server(files) as a, server(files) as b:
+        rc, out, err = run(a, b)
+        assert rc == 0 and "2 pages compared" in out and not err, (out, err)
+    with server(dict(files, **{"sitemap.xml": "<loc>http://[x</loc><loc>/a.html</loc>"})) as a, server(files) as b:
+        assert run(a, b)[0] == 0
+    deep = "<p>x</p><script type='application/ld+json'>%s</script>" % ("[" * 200_000)
+    assert pair(deep, deep)[0] == 0 and pair("<p>x</p>", "<p>x</p><script type='application/ld+json'>{\"@type\":[{\"a\":1},\"Product\"]}</script>")[0] == 0
+    rc, out, err = run("http://[x", SCRIPTS / "sample-site" / "live")
+    assert rc == 2 and "is not a web address" in err, err
+
+
+def test_another_host_is_never_read_and_never_taken_for_the_live_page():
+    asked = []
+
+    class Login(Quiet):
+        def do_GET(self):
+            asked.append(self.path)
+            super().do_GET()
+    other = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Login)
+    threading.Thread(target=other.serve_forever, daemon=True).start()
+    login = "http://localhost:%d/login" % other.server_port
+    keep = Quiet.do_GET
+
+    def do_get(self):
+        if self.path in Quiet.away:
+            self.send_response(302)
+            self.send_header("Location", login)
+            self.end_headers()
+        else:
+            keep(self)
+    try:
+        Quiet.do_GET = do_get
+        Quiet.away = ("/app",)
+        home = "<a href='/app'>app</a><a href='/old'>old</a>"
+        with server({"index.html": home, "fresh.html": "<p>x</p>"}) as a, tempfile.TemporaryDirectory() as tmp:
+            new = pathlib.Path(tmp)
+            for name, text in (("index.html", home), ("app.html", "<title>App</title>"), ("old.html", "<p>here again</p>")):
+                (new / name).write_text(text)
+            rc, out, _ = run(a, new)
+            assert rc == 0 and "1 pages compared" in out and "title:" not in out, out
+            assert "/app (live leads to %s)" % login in out and "/old (live leads to /fresh.html)" in out, out
+            rc, out, _ = run(new, a)
+            assert "LOOK /app: leads to %s now" % login in out, out
+            (new / "app.html").unlink()
+            assert "STOP /app: gone" in run(a, new)[1]
+            Quiet.away = ("/",)
+            for argv in ((a, new), (new, a)):
+                rc, out, err = run(*argv)
+                assert rc == 2 and "leads to " + login in err, (out, err)
+        assert asked == [], asked
+    finally:
+        Quiet.do_GET = keep
+        other.shutdown()
+        other.server_close()
+
+
+def test_a_page_cannot_write_on_your_screen():
+    rc, out, _ = pair("<title>T</title><p>Hi</p>", "<title>T\x1b[2J\u200b\nSTOP 0</title><p>TODO</p>")
+    assert 'LOOK /: title: "T[2J STOP 0" was "T"' in out and not [c for c in out if c != "\n" and not c.isprintable()], ascii(out)

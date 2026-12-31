@@ -6,6 +6,7 @@
 |---|---|---|
 | gone: the new site answers 404 | Links from other sites and from Google end nowhere | Bring the page back, or a permanent redirect (301) to the page that answers the same question. Not to the home page |
 | sent to the home page | The visitor does not find what they came for | A redirect to the closest page |
+| Not compared: live leads to another address | The live site sends visitors on, the new one shows a page of its own | Open both. Keep the redirect, or be sure that the new page is meant |
 | noindex is on | Set on the test site and forgotten. The page leaves Google | Remove it from the template or the header of the live build. Search the project for `noindex` |
 | prices differ | A buyer sees one price here and another at checkout | Take the number from the payment provider and use one source for all pages |
 | legal text differs | A promise to your users changed, perhaps while copying | Copy the live text back. A wanted change needs a new date and perhaps a notice to users |

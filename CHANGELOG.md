@@ -2,6 +2,23 @@
 
 All notable changes to Website frontend engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+Fixes to `live_diff.py` and `finish_audit.mjs`, found by an independent review.
+
+- Fixed: when a live page sent visitors to another site, `live_diff.py` followed and compared that page as if it were yours. It could say
+  "Nothing is lost". A redirect to another host is named now and never followed. A live page that leads to another address is "Not compared".
+- Fixed: `finish_audit.mjs` judged the page it landed on, such as a sign-in page, as the page you asked for. It reports `redirected` now
+  and does not count the page as checked.
+- Fixed: one broken link or odd structured data on the live site ended `live_diff.py` with an error and exit code 1, the code for "something
+  would be lost".
+- Fixed: a long row of numbers in a page kept `live_diff.py` busy for minutes and a page with an endless loop held `finish_audit.mjs` for
+  ever. The audit gives up after 30 seconds and says so.
+- Fixed: text of a page could clear your terminal or print lines that looked like the script's own. It stays on one line without hidden
+  signs. Console messages stand in quotes.
+- Changed: the audit looks for Playwright beside the script first, then in your project. The help says not to run it inside a downloaded
+  project that you do not trust.
+
 ## v0.5.0
 
 - New: `scripts/live_diff.py` compares a new site with the live one and lists what would be lost: pages, prices, legal text, forms, contact

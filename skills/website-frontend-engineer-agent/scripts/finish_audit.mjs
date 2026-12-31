@@ -7,9 +7,10 @@
 //   node finish_audit.mjs http://localhost:3000 --theme-attr data-theme=dark     a site with its own switch (or class=dark)
 //
 // Run it in your project folder. Needs Playwright there: npm i -D playwright && npx playwright install chromium
+// Playwright is code of that folder and it runs. Do not start this inside a downloaded project that you do not trust.
 // It uses an installed Chrome or Edge when Playwright has no browser of its own. It never installs anything.
 // Does NOT see: text over a picture or a gradient and text in a faded block (it says how many), hover and open states, what
-// happens after a click, pages behind a sign-in.
+// happens after a click, pages behind a sign-in. An address that leads to another page is named and not checked.
 // Exit code: 0 no findings, 1 findings, 2 setup or usage error or no page was checked.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,6 +20,7 @@ import { pathToFileURL } from 'node:url';
 export const WIDTHS = [1440, 390];
 export const TONES = ['light', 'dark'];
 const MAX_TEXTS = 4000;
+const PATIENCE = 30000;
 
 export function parseColor(s) {
   const m = /rgba?\(([^)]+)\)/.exec(s || '');
@@ -64,9 +66,28 @@ export function parseTheme(v) {
   return { name: m[1], value: m[2] };
 }
 
-// Playwright of the project you stand in first, then the one beside this script.
+// Words of a page on one line, without codes for the terminal and invisible characters.
+export const plain = (s) => String(s).replace(/\s+/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 300);
+
+// The same page: www., http or https, a slash at the end and what stands behind ? or # make no difference.
+export function samePage(asked, got) {
+  const page = (u) => {
+    const { host, pathname } = new URL(u);
+    return host.replace(/^www\./, '') + pathname.replace(/\/$/, '');
+  };
+  return page(asked) === page(got);
+}
+
+// A page with an endless loop never answers. Wait so long and no longer.
+export function within(work, ms = PATIENCE) {
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the page did not answer within ${ms / 1000} seconds. A script in an endless loop?`)), ms); });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+// Playwright beside this script first, then the one of the project you stand in.
 export function findPlaywright(folder = process.cwd()) {
-  for (const base of [join(folder, 'here.js'), import.meta.url]) {
+  for (const base of [import.meta.url, join(folder, 'here.js')]) {
     for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
       try {
         const pw = createRequire(base)(name);
@@ -226,15 +247,16 @@ async function main(argv) {
             if (answer && answer.status() >= 400) throw new Error(`the page answers ${answer.status()}`);
             await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
             if (theme) {
-              await page.evaluate(({ name, value, on }) => {
+              await within(page.evaluate(({ name, value, on }) => {
                 const de = document.documentElement;
                 if (name === 'class') de.classList.toggle(value, on);
                 else if (on) de.setAttribute(name, value);
                 else if (de.getAttribute(name) === value) de.removeAttribute(name);
-              }, { ...theme, on: tone === 'dark' });
+              }, { ...theme, on: tone === 'dark' }));
             }
             await page.waitForTimeout(500);
-            const facts = await page.evaluate(collect, MAX_TEXTS);
+            const facts = await within(page.evaluate(collect, MAX_TEXTS));
+            if (!samePage(url, page.url())) throw Object.assign(new Error(`leads to ${page.url()}. That page was not checked, give its address if you want it`), { kind: 'redirected' });
             loaded++;
             texts += facts.texts.length;
             const look = JSON.stringify([facts.canvas, facts.texts.map((t) => [t.fg, t.layers])]);
@@ -246,16 +268,17 @@ async function main(argv) {
             const found = judge(facts, ctx, width === WIDTHS[0] && tone === TONES[0]);
             findings.push(...(same ? [] : found));
           } catch (e) {
-            findings.push({ ...ctx, kind: 'load-failed', detail: String(e.message || e).split('\n')[0] });
+            findings.push({ ...ctx, kind: e.kind || 'load-failed', detail: String(e.message || e).split('\n')[0] });
           }
-          for (const e of errors) findings.push({ ...ctx, kind: 'console-error', detail: e.slice(0, 200) });
-          await context.close();
+          for (const e of errors) findings.push({ ...ctx, kind: 'console-error', detail: `"${plain(e).slice(0, 200)}"` });
+          await within(context.close(), 5000).catch(() => {});
         }
       }
     }
   } finally {
-    await browser.close();
+    await within(browser.close(), 5000).catch(() => {});
   }
+  for (const x of findings) x.detail = plain(x.detail);
   if (json) console.log(JSON.stringify(findings, null, 2));
   else for (const x of findings) console.log([x.kind, x.url, `${x.width}px`, x.tone, x.detail].join('\t'));
   for (const n of notes) console.error('NOTE ' + n);
@@ -264,7 +287,7 @@ async function main(argv) {
   console.error(`pages ${urls.length}, runs ${loaded} of ${urls.length * WIDTHS.length * TONES.length}, texts ${texts}, findings ${findings.length}` +
     (findings.length ? ' (' + Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ') + ')' : ''));
   if (!loaded) {
-    console.error('not one page could be opened, so nothing was checked');
+    console.error('not one page that you asked for could be opened, so nothing was checked');
     return 2;
   }
   return findings.length ? 1 : 0;

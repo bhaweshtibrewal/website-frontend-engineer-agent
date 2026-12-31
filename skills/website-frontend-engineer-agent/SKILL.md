@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/website-frontend-engineer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Website Frontend Engineer Agent
@@ -25,7 +25,7 @@ way: a rebuilt site often looks better and has lost a page that people found on 
 | "It looks wrong on my phone" | The audit on that page. The widest element is named |
 
 `live_diff.py` needs only Python. `finish_audit.mjs` is run in the project folder and needs Playwright there. If it is missing, show the
-line and ask. Do not install it yourself.
+line and ask. Do not install it yourself. Never run it in a downloaded project that the user does not trust: Playwright is code of that folder.
 
 ## Before a new site goes live
 
@@ -120,9 +120,9 @@ paths or secrets.
 ## References
 
 - `scripts/live_diff.py`: what a new site would lose against the live one. It does not see text that a browser builds with scripts (it
-  warns), pages nobody links, looks or if a form arrives. `scripts/sample-site/` is its sample.
+  warns), pages nobody links, looks or if a form arrives. A redirect to another host is named and not followed. `scripts/sample-site/` is its sample.
 - `scripts/finish_audit.mjs`: contrast, overflow, errors and missing metadata in a real browser. It does not see text over pictures (it
-  counts them), hover states or pages behind a sign-in.
+  counts them), hover states or pages behind a sign-in. An address that leads to another page is reported as `redirected` and not checked.
 - `references/live-parity-and-status.md`: each STOP and LOOK, why it matters and the repair.
 - `references/finish-audit.md`: what the audit measures and what to look at by eye.
 - `references/worked-example.md`: a small redesign with six STOPs, then a pricing section and a form.
