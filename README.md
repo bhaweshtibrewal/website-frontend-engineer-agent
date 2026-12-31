@@ -23,21 +23,6 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
-**The new site looks better. What did it lose?** Before you publish, one command compares it with the site that is live now:
-
-```text
-$ python3 scripts/live_diff.py --live scripts/sample-site/live --new scripts/sample-site/new
-STOP /glaze-calculator: gone: the new site answers 404. Bring it back or set a redirect
-STOP /: noindex is on: Google takes this page out
-STOP /pricing: prices differ. Only live: $29. Only new: $19
-STOP /privacy: legal text differs: 1 line(s) gone, 1 line(s) new
-4 pages compared, taken from the folder. STOP 6, LOOK 5.
-DO NOT PUBLISH YET.
-```
-
-Shortened, with an invented site. It works with two addresses or with a folder of built pages, needs only Python and changes nothing.
-Differences you wanted go into a file, so they stay visible. Run it inside `skills/website-frontend-engineer-agent/`.
-
 <h3>The page does not jump as it loads</h3>
 
 <img align="right" src="assets/row-1.svg" alt="The page does not jump as it loads: quoted from the worked example" width="470">
@@ -74,6 +59,21 @@ It tries spacing, columns and visuals before anyone cuts your words.
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
+
+**The new site looks better. What did it lose?** Before you publish, one command compares it with the site that is live now:
+
+```text
+$ python3 scripts/live_diff.py --live scripts/sample-site/live --new scripts/sample-site/new
+STOP /glaze-calculator: gone: the new site answers 404. Bring it back or set a redirect
+STOP /: noindex is on: Google takes this page out
+STOP /pricing: prices differ. Only live: $29. Only new: $19
+STOP /privacy: legal text differs: 1 line(s) gone, 1 line(s) new
+4 pages compared, taken from the folder. STOP 6, LOOK 5.
+DO NOT PUBLISH YET.
+```
+
+Shortened, with an invented site. It works with two addresses or with a folder of built pages, needs only Python and changes nothing.
+Differences you wanted go into a file, so they stay visible. Run it inside `skills/website-frontend-engineer-agent/`.
 
 The skill walks the agent through a full page build and check:
 

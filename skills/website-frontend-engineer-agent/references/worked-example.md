@@ -70,7 +70,7 @@ Layout shift over budget: the plan icons had no size. Added `width` and `height`
 $ node S/finish_audit.mjs http://localhost:3000 / /pricing
 contrast      http://localhost:3000/  390px  dark   span.badge "Most popular" 3.10:1, needs 4.5:1
 overflow      http://localhost:3000/  390px  light  6px wider than the viewport, widest element div.plan-row
-pages 2, runs 8, findings 2 (contrast 1, overflow 1)
+pages 2, runs 8 of 8, texts 112, findings 2 (contrast 1, overflow 1)
 ```
 
 Fixed the badge token pairing and let the plan row wrap. Re-run: findings 0.
