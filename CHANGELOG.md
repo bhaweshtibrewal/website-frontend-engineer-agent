@@ -2,6 +2,12 @@
 
 All notable changes to Website frontend engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+- The page has a new title: "Website Frontend Engineer: see what your new website would lose before you switch". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.1
 
 Fixes to `live_diff.py` and `finish_audit.mjs`, found by an independent review.

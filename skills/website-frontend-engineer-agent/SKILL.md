@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/website-frontend-engineer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.1"
+  version: "0.5.2"
 ---
 
 # Website Frontend Engineer Agent
