@@ -11,7 +11,7 @@
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.4.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/website-frontend-engineer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/website-frontend-engineer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
@@ -22,6 +22,21 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 **Website Frontend Engineer Agent** is a free, open-source AI agent skill. It builds marketing site pages from a component kit with light and dark tones, accessible motion, share images and search metadata, then audits the whole site. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
+
+**The new site looks better. What did it lose?** Before you publish, one command compares it with the site that is live now:
+
+```text
+$ python3 scripts/live_diff.py --live scripts/sample-site/live --new scripts/sample-site/new
+STOP /glaze-calculator: gone: the new site answers 404. Bring it back or set a redirect
+STOP /: noindex is on: Google takes this page out
+STOP /pricing: prices differ. Only live: $29. Only new: $19
+STOP /privacy: legal text differs: 1 line(s) gone, 1 line(s) new
+4 pages compared, taken from the folder. STOP 6, LOOK 5.
+DO NOT PUBLISH YET.
+```
+
+Shortened, with an invented site. It works with two addresses or with a folder of built pages, needs only Python and changes nothing.
+Differences you wanted go into a file, so they stay visible. Run it inside `skills/website-frontend-engineer-agent/`.
 
 <h3>The page does not jump as it loads</h3>
 
@@ -69,16 +84,17 @@ The skill walks the agent through a full page build and check:
 5. **Search and share.** Canonical, title, description, share image and honest structured data.
 6. **Finish audit.** Contrast, tone leftovers, overflow and console errors on every page.
 7. **Performance budget.** Core Web Vitals targets, image and font rules and a third-party script budget.
-8. **Finish audit script.** `finish_audit.mjs` checks two widths in both tones with Playwright.
+8. **Finish audit script.** `finish_audit.mjs` checks two widths in both tones with the Playwright of your project. It works with a
+   theme switch too and says which texts it could not judge.
 9. **Page-builder rules.** Restyle, not rewrite; structure before design; hold changes on a branch.
 10. **Hand back.** Files, counts, shots and audit results.
-11. **Live parity check.** A pre-deploy check against the live site, one capabilities status file and a build that
-    fails on drafting notes.
+11. **Live check.** `live_diff.py` lists lost pages, prices, legal text, forms, trackers and search settings before you publish, each with
+    its repair in `references/live-parity-and-status.md`.
 12. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/website-frontend-engineer-agent.md`, detects
-    what it can and asks at most 5 questions with defaults (never a secret, never over your edits).
+    what it can and asks at most 3 questions with defaults (never a secret, never over your edits).
 
 The `references/` folder holds the finish audit, motion and chart rules, the search and share checklist, the
-performance budget, page-builder rules and one worked example. The finish audit script is in `scripts/`.
+performance budget, page-builder rules and two worked examples. Both scripts are in `scripts/`.
 
 </details>
 
@@ -113,27 +129,25 @@ Setup lines for other clients are in the [MCP server README](https://github.com/
 
 Install it and ask for a task. The first time, it looks for `.crew/profile.md` (facts every crew member shares) and
 `.crew/website-frontend-engineer-agent.md` (this role's answers). If they are missing it detects what it can from your
-project, asks at most 5 short questions with a default for each and shows what it will save before saving it. Say
+project, asks at most 3 short questions after the first result and shows what it will save before saving it. Say
 "skip" to use the defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a
 secret (only the name of an environment variable) and never overwrites a line you edited.
 
 ## How it works
 
-1. The skill is one folder: `skills/website-frontend-engineer-agent/SKILL.md` plus 6 reference files that load only when a step needs them.
+1. The skill is one folder: `skills/website-frontend-engineer-agent/SKILL.md` plus 8 reference files that load only when a step needs them.
 2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
 3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is plain Markdown plus one optional Node script that needs Playwright. No background process and no account.
+4. The skill is Markdown, one Python script (standard library) and one Node script that needs Playwright. No background process and no account.
 
 ## Rules it follows
 
 From `SKILL.md`, word for word:
 
-- Work in short, plain sentences.
-- Ask only what you need. If the card is clear, go ahead and say what you assumed.
-- Never invent facts, numbers or quotes. Public copy and structured data stay within what the product really does.
-- Stay inside the card's write list.
-- Restyle the page's existing components instead of rebuilding them. Do not downgrade existing interactive or full-size art without the lead's yes.
-- No new font, host or heavy library without the lead's yes. Prefer CSS, SVG and canvas.
+- "Nothing is lost" is said only with the line of the script behind it, with the number of pages compared and not compared.
+- Never weaken a check to get it green. Change the page, or put the wanted difference into `accepted.txt` where everybody can see it.
+- Taste is the founder's. `references/house-look-defaults.md` holds defaults that can each be switched off.
+- You do not publish. The founder does, or says so for this one time.
 
 </details>
 
@@ -151,6 +165,10 @@ The skill loads when a request looks like one of these:
 - "Add share images and structured data to the blog posts."
 
 ## Example prompts
+
+```text
+I rebuilt my site, it runs on localhost:3000. The old one is live. Can I publish, or do I lose something?
+```
 
 ```text
 Port the prototype at /prototype/features into the homepage features section using our kit. Keep the existing
@@ -291,7 +309,7 @@ skills/website-frontend-engineer-agent/SKILL.md          the workflow (Agent Ski
 skills/website-frontend-engineer-agent/references/       playbooks, templates and checklists
 skills/website-frontend-engineer-agent/references/live-parity-and-status.md   reference
 skills/website-frontend-engineer-agent/references/house-look-defaults.md   reference
-skills/website-frontend-engineer-agent/scripts/          finish_audit.mjs
+skills/website-frontend-engineer-agent/scripts/          live_diff.py with a sample site, finish_audit.mjs
 tests/                            standard-library tests: python3 -I tests/run_all.py
 AGENTS.md                         the same workflow for other agents
 tools/check_repo.py               lint: leaks, ids, contact details, house style

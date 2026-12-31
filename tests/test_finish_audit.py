@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 def test_playwright_is_optional():
     src = P.read_text()
     assert not re.search(r"^import .*['\"]playwright['\"]", src, re.M)
-    assert "await import('playwright')" in src
+    assert "createRequire" in src
 
 
 def test_node_syntax():
@@ -43,6 +43,61 @@ def test_usage_error_exit_code():
     if not NODE:
         return  # skipped: node not installed
     assert subprocess.run([NODE, str(P)], capture_output=True).returncode == 2
+    for argv in (["http://x.example", "--theme-attr", "dark"], ["http://x.example", "--dark"], ["--urls"]):
+        assert subprocess.run([NODE, str(P), *argv], capture_output=True).returncode == 2, argv
+
+
+def ratios(texts, canvas):
+    """Contrast findings for texts on a page whose sheet has the given colour."""
+    code = (f"import {{judge}} from '{P.as_uri()}';console.log(JSON.stringify(judge({{overflow:null,images:[],meta:{{}},canvas:{json.dumps(canvas)},"
+            f"texts:{json.dumps(texts)}}},{{url:'u',width:390,tone:'dark'}},false).map(f=>f.detail)))")
+    return json.loads(subprocess.run([NODE, "--input-type=module", "-e", code], capture_output=True, text=True, check=True).stdout)
+
+
+def test_no_dark_theme_is_a_white_page():
+    """The old version took black for granted in the dark run and called black text on a white page a failure."""
+    if not NODE:
+        return  # skipped: node not installed
+    t = {"el": "p", "text": "x", "fg": "rgb(0, 0, 0)", "layers": [], "size": 16, "weight": 400}
+    assert ratios([t], "rgb(255, 255, 255)") == []
+    assert len(ratios([t], "rgb(18, 18, 18)")) == 1
+
+
+def test_see_through_layers_and_opacity():
+    if not NODE:
+        return  # skipped: node not installed
+    glass = {"el": "p", "text": "x", "fg": "rgb(255, 255, 255)", "layers": ["rgba(255, 255, 255, 0.1)", "rgb(0, 0, 0)"], "size": 16, "weight": 400}
+    assert ratios([glass], "rgb(255, 255, 255)") == []
+    faded = {"el": "p", "text": "y", "fg": "rgb(0, 0, 0)", "opacity": 0.4, "layers": [], "size": 16, "weight": 400}
+    assert "2.84:1" in ratios([faded], "rgb(255, 255, 255)")[0]
+
+
+def test_finds_playwright_in_the_project_folder():
+    """The old version looked only beside the script, so an installed Playwright was called missing."""
+    if not NODE:
+        return  # skipped: node not installed
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        none = subprocess.run([NODE, str(P), "http://127.0.0.1:9/"], capture_output=True, text=True, cwd=tmp)
+        assert none.returncode == 2 and "Playwright is not in this project" in none.stderr
+        mod = pathlib.Path(tmp, "node_modules", "playwright")
+        mod.mkdir(parents=True)
+        (mod / "index.js").write_text("exports.chromium = { launch: async () => { throw new Error('no browser here'); } };")
+        sub = pathlib.Path(tmp, "site")
+        sub.mkdir()
+        r = subprocess.run([NODE, str(P), "http://127.0.0.1:9/"], capture_output=True, text=True, cwd=sub)
+        assert r.returncode == 2 and "no browser starts" in r.stderr and "no browser here" in r.stderr, r.stderr
+
+
+def test_an_empty_list_is_not_a_pass():
+    if not NODE:
+        return  # skipped: node not installed
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        f = pathlib.Path(tmp, "urls.txt")
+        f.write_text("# nothing yet\n")
+        r = subprocess.run([NODE, str(P), "--urls", str(f)], capture_output=True, text=True)
+        assert r.returncode == 2 and "holds no address" in r.stderr
 
 
 def _in_empty_dir(body):
