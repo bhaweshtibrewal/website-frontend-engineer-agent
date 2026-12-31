@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Website Frontend Engineer Agent: Marketing pages from a kit, then a whole-site finish audit. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Website Frontend Engineer Agent: See what your new site would lose before it replaces the live one. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Website Frontend Engineer Agent: AI website builder agent
 
-<h3>Ship a site page that reads well on a phone, in light and in dark.</h3>
+<h3>See what your new site would lose before it replaces the live one.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the worked example: an audit finds a badge that is hard to read and a row too wide for a phone, then a second run finds nothing." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of live_diff.py on an invented site: the new version lost a page, a price and a line of legal text and hides from Google." width="100%"></picture></p>
 
 </div>
 
@@ -23,35 +23,35 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+<h3>Each loss comes with its repair</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Each loss comes with its repair: quoted from the worked example" width="470">
+
+You read in plain words what a line costs you and how to put it right.
+
+<br clear="all">
+
+<h3>Readable on a phone, in light and in dark</h3>
+
+<img align="right" src="assets/row-2.svg" alt="Readable on a phone, in light and in dark: quoted from the worked example" width="470">
+
+A real browser measures contrast and width on each page you name, at two sizes.
+
+<br clear="all">
+
 <h3>The page does not jump as it loads</h3>
 
-<img align="right" src="assets/row-1.svg" alt="The page does not jump as it loads: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="The page does not jump as it loads: quoted from the worked example" width="470">
 
 It measures speed on a phone before and after, so a change that makes the layout shift is caught and fixed.
 
 <br clear="all">
 
-<h3>Readable in light and in dark</h3>
-
-<img align="right" src="assets/row-2.svg" alt="Readable in light and in dark: quoted from the worked example" width="470">
-
-Contrast is worked out for the text in both themes, not judged by eye.
-
-<br clear="all">
-
 <h3>Forms built for a phone first</h3>
 
-<img align="right" src="assets/row-3.svg" alt="Forms built for a phone first: quoted from the worked example" width="470">
+<img align="right" src="assets/row-4.svg" alt="Forms built for a phone first: quoted from the worked example" width="470">
 
 One column, the right keyboard for each field and only the fields you need.
-
-<br clear="all">
-
-<h3>Too much text? Layout comes first</h3>
-
-<img align="right" src="assets/row-4.svg" alt="Too much text? Layout comes first: quoted from the worked example" width="470">
-
-It tries spacing, columns and visuals before anyone cuts your words.
 
 <br clear="all">
 
@@ -96,6 +96,20 @@ The skill walks the agent through a full page build and check:
 
 The `references/` folder holds the finish audit, motion and chart rules, the search and share checklist, the
 performance budget, page-builder rules and two worked examples. Both scripts are in `scripts/`.
+
+</details>
+
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
+
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/website-frontend-engineer-agent
+cd website-frontend-engineer-agent/skills/website-frontend-engineer-agent
+python3 scripts/live_diff.py --live scripts/sample-site/live --new scripts/sample-site/new
+```
 
 </details>
 
