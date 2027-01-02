@@ -1,19 +1,19 @@
 # Website Frontend Engineer Agent
 
-> Website Frontend Engineer Agent: AI website builder agent, an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. See what your new site would lose before it replaces the live one. Compares the new site with the live one and lists what you would lose: pages, prices, legal text, forms, Google. Builds from your components in light and dark. Free under Apache-2.0.
+> Website Frontend Engineer Agent: AI website builder agent, an AI agent skill for any AI assistant or agent. See what your new site would lose before it replaces the live one. Compares the new site with the live one and lists what you would lose: pages, prices, legal text, forms, Google. Builds from your components in light and dark. Free under Apache-2.0.
 
 Website Frontend Engineer Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/website-frontend-engineer-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.5.2. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.5.3. The skill file is the source of truth for the workflow.
 
 Self-setup: on first use it reads .crew/profile.md and .crew/website-frontend-engineer-agent.md, detects what it can and asks at most 5 questions with defaults; "reconfigure" asks again.
 
 ## Use it with
 
-- Claude Code, the Claude apps and the Claude API: load `skills/website-frontend-engineer-agent/SKILL.md` (Agent Skills format)
-- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
-- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any AI assistant or agent that loads the Agent Skills format: load `skills/website-frontend-engineer-agent/SKILL.md`
+- A chat assistant that takes skill uploads: upload the skill folder as a skill
+- A coding agent or a local agent: copy the folder into `.agents/skills/`
 - Any other agent: follow `AGENTS.md`
 
 ## Docs
@@ -33,7 +33,7 @@ Self-setup: on first use it reads .crew/profile.md and .crew/website-frontend-en
 ## Install
 
 - Skills installer: `npx skills add bhaweshtibrewal/website-frontend-engineer-agent`
-- Claude Code: `/plugin marketplace add bhaweshtibrewal/website-frontend-engineer-agent` then `/plugin install website-frontend-engineer-agent@website-frontend-engineer-agent`
+- A plugin marketplace: `/plugin marketplace add bhaweshtibrewal/website-frontend-engineer-agent` then `/plugin install website-frontend-engineer-agent@website-frontend-engineer-agent`
 
 ## Optional
 

@@ -2,6 +2,11 @@
 
 All notable changes to Website frontend engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.3
+
+- The public text no longer names specific AI tools: it says any AI assistant or agent.
+- The checks on GitHub also run on Python 3.9, the Python that comes with a Mac.
+
 ## v0.5.2
 
 - The page has a new title: "Website Frontend Engineer: see what your new website would lose before you switch". What it runs in stands in the first line under it.
