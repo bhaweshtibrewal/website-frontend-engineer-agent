@@ -103,7 +103,7 @@ function collect(maxTexts) {
   const describe = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
     (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '');
   const de = document.documentElement;
-  const out = { overflow: null, images: [], meta: {}, texts: [], unjudged: 0, unread: 0 };
+  const out = { overflow: null, images: [], waiting: 0, meta: {}, texts: [], unjudged: 0, unread: 0 };
   // Any colour the browser knows (oklch, lab, color-mix) as rgba.
   const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   const rgb = (c) => {
@@ -129,7 +129,10 @@ function collect(maxTexts) {
     }
     out.overflow = { by: de.scrollWidth - de.clientWidth, el: widest ? describe(widest.el) : '' };
   }
-  for (const img of document.images) if (img.complete && img.naturalWidth === 0) out.images.push(img.currentSrc || img.src);
+  for (const img of document.images) {
+    if (!img.complete) out.waiting++; // lazy and below the fold, or slow
+    else if (img.naturalWidth === 0) out.images.push(img.currentSrc || img.src);
+  }
   const q = (s, a) => document.querySelector(s)?.getAttribute(a) || '';
   out.meta = {
     title: document.title.trim(),
@@ -264,6 +267,7 @@ async function main(argv) {
             if (tone === 'light') light = look;
             if (same) notes.add(`${url}: dark looks the same as light. No dark theme, or it hangs on a switch: then use --theme-attr`);
             if (facts.unjudged) notes.add(`${url} at ${width}px, ${tone}: ${facts.unjudged} texts over a picture, a gradient or in a faded block. Look at them yourself`);
+            if (facts.waiting) notes.add(`${url} at ${width}px, ${tone}: ${facts.waiting} pictures had not loaded, such as lazy ones further down. A broken one among them is not seen`);
             if (facts.unread) notes.add(`${url} at ${width}px, ${tone}: ${facts.unread} texts beyond the first ${MAX_TEXTS} were not read`);
             const found = judge(facts, ctx, width === WIDTHS[0] && tone === TONES[0]);
             findings.push(...(same ? [] : found));

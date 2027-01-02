@@ -178,3 +178,18 @@ def test_an_endless_loop_does_not_hold_the_audit():
 
 def test_help_warns_of_a_project_you_do_not_trust():
     assert "that you do not trust" in P.read_text()
+
+
+def test_pictures_that_had_not_loaded_are_named():
+    """Found in the sweep of 2 January 2027: a lazy picture below the fold was neither a finding nor named."""
+    if not NODE:
+        return  # skipped: node not installed
+    global FAKE
+    before = FAKE
+    try:
+        FAKE = FAKE.replace("images: [],", "images: [], waiting: 3,")
+        rc, _, err = audit("/")
+    finally:
+        FAKE = before
+    assert rc == 0 and "3 pictures had not loaded" in err, err
+    assert "out.waiting++" in P.read_text()

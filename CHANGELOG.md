@@ -2,6 +2,19 @@
 
 All notable changes to Website frontend engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+Compare your new site with the live one again before you publish: these changes passed without a word.
+
+- Fixed: `live_diff.py` missed a page that is hidden from Google when it has a second tag for googlebot or says "none" with more words behind it.
+- Fixed: prices in yen, kronor, zloty, Canadian dollars, dirham and more currencies were not compared.
+- Fixed: a form that is sent to another place was not named. Neither was a mail or phone link with another address.
+- Fixed: a canonical that points to another page was not named when the live page has none. A short address for the same page gave a false STOP.
+- Fixed: a packed sitemap (.xml.gz) was taken for a page, so its pages were missing. Sitemap files that do not answer are named now.
+- Fixed: pages such as /item?id=1 and /item?id=2 were compared as one.
+- Fixed: the Spanish word "todo" counted as draft text. The class g-recaptcha counted as a tracker.
+- Fixed: `finish_audit.mjs` says now how many pictures had not loaded when it looked.
+
 ## v0.5.3
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

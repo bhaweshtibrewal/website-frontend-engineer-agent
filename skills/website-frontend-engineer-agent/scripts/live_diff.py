@@ -24,13 +24,16 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 
 LEGAL = re.compile(r"privacy|terms|legal|imprint|impressum|datenschutz|agb|dpa|cookie|refund|return|widerruf|mentions|confidentialite|privacidad|aviso", re.I)
-MONEY = re.compile(r"(?:US\$|[$€£₹]|\b(?:USD|EUR|GBP|INR|CHF|Rs\.?))\s?\d[\d.,’]{0,20}\d|(?:US\$|[$€£₹]|\b(?:USD|EUR|GBP|INR|CHF|Rs\.?))\s?\d|(?<!\d[.,])\b\d[\d.,]{0,20}\s?(?:€|£|EUR\b|USD\b|CHF\b|GBP\b)")
-TRACKER = re.compile(r"\b(?:G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|AW-\d{8,12}|UA-\d{5,10}-\d+)\b|fbq\(\s*['\"]init['\"]\s*,\s*['\"](\d+)|clarity\.ms/tag/(\w+)|"
+SIGN = r"(?:US\$|[$€£₹¥₩₺₫₪฿₦₱]|\b(?:USD|EUR|GBP|INR|CHF|JPY|CNY|AUD|CAD|NZD|SGD|HKD|SEK|NOK|DKK|PLN|CZK|BRL|MXN|ZAR|AED|SAR|Rs\.?))"
+AFTER = r"(?:[€£¥₩₺₫]|(?:EUR|USD|CHF|GBP|INR|JPY|CNY|AUD|CAD|NZD|SGD|HKD|SEK|NOK|DKK|PLN|CZK|BRL|MXN|ZAR|AED|SAR|kr|zł|Kč)\b)"
+MONEY = re.compile(SIGN + r"\s?\d[\d.,’]{0,20}\d|" + SIGN + r"\s?\d|(?<!\d[.,])\b\d[\d.,]{0,20}\s?" + AFTER)
+TRACKER = re.compile(r"(?-i:\b(?:G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|AW-\d{8,12}|UA-\d{5,10}-\d+)\b)|fbq\(\s*['\"]init['\"]\s*,\s*['\"](\d+)|clarity\.ms/tag/(\w+)|"
                      r"\b(plausible\.io|usefathom\.com|umami|hotjar\.com|posthog\.com|cloudflareinsights\.com|simpleanalytics)", re.I)
-PREVIEW = re.compile(r"https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|[\w.-]+\.(?:vercel\.app|netlify\.app|pages\.dev|onrender\.com|ngrok[\w.-]*|webflow\.io|framer\.website)|(?:staging|preview|dev|test)\.[\w.-]+)[^\s\"'<>)]*", re.I)
-DRAFT = re.compile(r"lorem ipsum|\bTODO\b|\bTBD\b|\bFIXME\b|\[(?:your|insert|placeholder)[^\]]{0,200}\]|\{\{[^}]{0,200}\}\}", re.I)
+PREVIEW = re.compile(r"https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|[\w.-]+\.(?:vercel\.app|netlify\.app|pages\.dev|onrender\.com|ngrok[\w.-]*|webflow\.io|framer\.website|workers\.dev|lovable\.app|replit\.app|fly\.dev|herokuapp\.com|web\.app|up\.railway\.app)|(?:staging|preview|dev|test)\.[\w.-]+)[^\s\"'<>)]*", re.I)
+DRAFT = re.compile(r"lorem ipsum|(?-i:\b(?:TODO|TBD|FIXME)\b)|\[(?:your|insert|placeholder)[^\]]{0,200}\]|\{\{[^}]{0,200}\}\}", re.I)
 SKIP = re.compile(r"\.(?:pdf|zip|png|jpe?g|gif|svg|webp|avif|ico|css|js|mjs|xml|txt|json|mp4|webm|woff2?)$", re.I)
 BLOCK = {"p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "div", "section", "tr", "td", "th", "br", "dt", "dd", "blockquote", "article", "header", "footer", "nav", "main", "ul", "ol", "table", "form", "label", "button"}
 
@@ -49,6 +52,16 @@ def split(url):
         return urllib.parse.urlsplit(url)
     except ValueError:
         return urllib.parse.urlsplit("")
+
+
+def text_of(raw, charset, most=5_000_000):
+    """The text of an answer. A packed one, such as sitemap.xml.gz, is unpacked."""
+    if raw[:2] == b"\x1f\x8b":
+        try:
+            raw = zlib.decompressobj(47).decompress(raw, most)
+        except zlib.error:
+            return ""
+    return raw.decode(charset or "utf-8", "replace")
 
 
 def plain(text):
@@ -70,7 +83,7 @@ OPENER = urllib.request.build_opener(SameHost)
 class Page(html.parser.HTMLParser):
     def __init__(self, source):
         super().__init__(convert_charrefs=True)
-        self.meta, self.links, self.forms, self.mail, self.h1, self.data, self.bad_data = {}, [], [], 0, [], set(), 0
+        self.meta, self.links, self.forms, self.mail, self.h1, self.data, self.bad_data = {}, [], [], set(), [], set(), 0
         self.out, self.hide, self.where, self.source = [], 0, "", source
         self.feed(source)
         self.close()
@@ -86,7 +99,7 @@ class Page(html.parser.HTMLParser):
             self.where, self.buf = "data", ""
         elif tag in ("script", "style", "noscript", "template", "svg"):
             self.hide += 1
-        elif tag == "title" and "title" not in self.meta:
+        elif tag == "title" and "title" not in self.meta and not self.hide:
             self.where, self.buf = "title", ""
         elif tag == "h1":
             self.h1.append("")
@@ -94,12 +107,16 @@ class Page(html.parser.HTMLParser):
         elif tag == "meta":
             name = (a.get("name") or a.get("property") or "").lower()
             if name in ("description", "robots", "googlebot", "og:image"):
-                self.meta["robots" if name == "googlebot" else name] = a.get("content", "").strip()
+                if name in ("robots", "googlebot"):  # a page can have both and each of them can hide it
+                    self.meta["robots"] = (self.meta.get("robots", "") + " " + a.get("content", "")).strip()
+                else:
+                    self.meta[name] = a.get("content", "").strip()
         elif tag == "link" and "canonical" in a.get("rel", "").lower():
             self.meta["canonical"] = a.get("href", "")
         elif tag == "a" and a.get("href"):
             self.links.append(a["href"])
-            self.mail += a["href"].lower().startswith(("mailto:", "tel:"))
+            if a["href"].lower().startswith(("mailto:", "tel:")):
+                self.mail.add(re.sub(r"[\s()-]", "", urllib.parse.unquote(a["href"].lower().split("?")[0].split(":", 1)[1])))
         elif tag == "form":
             self.forms.append([a.get("action", ""), []])
         elif tag in ("input", "select", "textarea") and self.forms and a.get("type") not in ("hidden", "submit", "button"):
@@ -145,6 +162,7 @@ class Site:
         self.timeout = timeout
         if self.folder and not self.folder.is_dir():
             raise Stop("%s is not a web address and not a folder" % base)
+        self.lost = []  # sitemap files that did not answer
         self.base = "" if self.folder else base.rstrip("/")
         self.host = "" if self.folder else split(base).netloc.lower().removeprefix("www.")
         if not self.folder and not self.host:
@@ -162,7 +180,7 @@ class Site:
         try:
             req = urllib.request.Request(self.base + path, headers={"User-Agent": "live-diff/1.0", "Accept": "text/html,*/*"})
             with OPENER.open(req, timeout=self.timeout) as r:
-                return r.status, r.read(5_000_000).decode(r.headers.get_content_charset() or "utf-8", "replace"), r.headers.get("X-Robots-Tag", ""), r.geturl()
+                return r.status, text_of(r.read(5_000_000), r.headers.get_content_charset()), " ".join(r.headers.get_all("X-Robots-Tag") or []), r.geturl()
         except urllib.error.HTTPError as e:
             return e.code, "", "", path
         except Away as e:
@@ -170,14 +188,15 @@ class Site:
         except (OSError, ValueError, LookupError):
             return 0, "", "", path
 
-    def path_of(self, link, at="/"):
+    def path_of(self, link, at="/", query=False):
+        """The path of a link on this site, None for another site or a file. query: with the part behind ?, /item?id=1 is a page of its own."""
         try:
             u = urllib.parse.urlsplit(urllib.parse.urljoin("https://" + (self.host or "x") + at, link))
         except ValueError:
             return None
         if u.scheme not in ("http", "https") or u.netloc.lower().removeprefix("www.") != (self.host or "x") or SKIP.search(u.path):
             return None
-        return u.path or "/"
+        return (u.path or "/") + ("?" + u.query if query and u.query else "")
 
     def pages(self, limit):
         """(paths, where they come from)"""
@@ -191,13 +210,16 @@ class Site:
                 continue
             looked.add(one)
             status, text, _, _ = self.get(one)
+            if status != 200 and one not in ("/sitemap.xml", "/sitemap_index.xml"):
+                self.lost.append(one)
             for loc in re.findall(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)", text) if status == 200 else []:
                 loc = loc.strip().replace("&amp;", "&")
                 u = split(loc)
-                if u.path.endswith(".xml"):
+                if u.path.endswith((".xml", ".xml.gz")):
                     todo.append(u.path)
                 elif self.path_of(loc):
-                    found.append(self.path_of(loc))
+                    found.append(self.path_of(loc, query=True))
+        self.lost += [x for x in dict.fromkeys(todo) if x not in looked]
         if found:
             return list(dict.fromkeys(["/"] + found)), "the live sitemap"
         found, seen, i = ["/"], {"/"}, 0
@@ -225,11 +247,25 @@ def few(items, n=4):
     return ", ".join(items[:n]) + (" and %d more" % (len(items) - n) if len(items) > n else "")
 
 
+def address(path, link):
+    """Host and path of a link on this page, without http or https, the host only when the link names one."""
+    try:
+        u = urllib.parse.urlsplit(urllib.parse.urljoin(path, link.strip()))
+    except ValueError:
+        return "", link  # broken, such as http://[x
+    return u.netloc.lower(), u.path.rstrip("/") + ("?" + u.query if u.query else "")
+
+
+def same_address(path, a, b):
+    (h1, p1), (h2, p2) = address(path, a), address(path, b)
+    return p1 == p2 and (h1 == h2 or not h1 or not h2)
+
+
 def compare(path, old, new, old_robots="", new_robots="", preview_ok=()):
     """[(STOP or LOOK, what)] for one page that is there on both sides."""
     out = []
     stop, look = (lambda s: out.append(("STOP", s))), (lambda s: out.append(("LOOK", s)))
-    hidden = lambda p, h: "noindex" in (p.meta.get("robots", "") + " " + h).lower() or p.meta.get("robots", "").lower() == "none"
+    hidden = lambda p, h: bool(re.search(r"\b(?:noindex|none)\b", re.sub(r"max-[\w-]+\s?:\s?[\w-]+", "", (p.meta.get("robots", "") + " " + h).lower())))
     if hidden(new, new_robots) and not hidden(old, old_robots):
         stop("noindex is on: Google takes this page out")
     a, b = money(old.text), money(new.text)
@@ -245,13 +281,21 @@ def compare(path, old, new, old_robots="", new_robots="", preview_ok=()):
         stop("nearly no text in the HTML (%d signs, live %d). Built by scripts in the browser? Then search engines and this check see an empty page" % (len(new.text), len(old.text)))
     elif len(new.text) < 0.5 * len(old.text) and len(old.text) > 400:
         look("half of the text is gone (%d signs, live %d)" % (len(new.text), len(old.text)))
+    def sent(p):
+        places = [address(path, f[0] or path) for f in p.forms]
+        return {h + q if h and h not in own else q or "/" for h, q in places}
+    own = {split(p.meta.get("canonical", "")).netloc.lower() for p in (old, new)} | set(preview_ok)
     of, nf = collections.Counter(n for f in old.forms for n in f[1]), collections.Counter(n for f in new.forms for n in f[1])
     if len(new.forms) < len(old.forms):
         stop("%d form(s) gone" % (len(old.forms) - len(new.forms)))
     elif of - nf:
         look("form fields gone: " + few((of - nf).elements()))
+    elif sent(new) != sent(old):
+        look("a form is sent to %s, live to %s" % (few(sorted(sent(new) - sent(old))) or "one place less", few(sorted(sent(old) - sent(new))) or "one place less"))
     if old.mail and not new.mail:
         stop("the mail or phone link is gone")
+    elif old.mail - new.mail:
+        look("mail or phone link gone: %s. New: %s" % (few(sorted(old.mail - new.mail)), few(sorted(new.mail - old.mail)) or "none"))
     gone = trackers(old.source) - trackers(new.source)
     came = trackers(new.source) - trackers(old.source)
     if gone:
@@ -264,6 +308,8 @@ def compare(path, old, new, old_robots="", new_robots="", preview_ok=()):
     drafts = {m.group(0)[:30] for m in DRAFT.finditer(new.text)} - {m.group(0)[:30] for m in DRAFT.finditer(old.text)}
     if drafts:
         stop("draft text is left: " + few(sorted(drafts)))
+    if new.meta.get("canonical") and not old.meta.get("canonical") and address(path, new.meta["canonical"])[1].split("?")[0] != path.split("?")[0].rstrip("/"):
+        look("the canonical points to another page: %s. Live has none" % new.meta["canonical"][:80])
     for key, name in (("title", "title"), ("description", "description"), ("canonical", "canonical"), ("og:image", "share picture")):
         x, y = old.meta.get(key, ""), new.meta.get(key, "")
         if x and not y:
@@ -272,7 +318,7 @@ def compare(path, old, new, old_robots="", new_robots="", preview_ok=()):
             look('title: "%s" was "%s"' % (y[:70], x[:70]))
         elif key == "description" and x != y and x:
             look("the description is another one")
-        elif key == "canonical" and x and split(x)._replace(scheme="", fragment="").geturl().rstrip("/") != split(y)._replace(scheme="", fragment="").geturl().rstrip("/"):
+        elif key == "canonical" and x and not same_address(path, x, y):
             stop("the canonical points to %s, live to %s" % (y[:80], x[:80]))
     if old.h1 and not new.h1:
         look("the main heading (h1) is gone")
@@ -295,7 +341,7 @@ def main(argv=None):
         live, new = Site(a.live), Site(a.new)
         if a.pages:
             paths = [x.strip() for x in pathlib.Path(a.pages).read_text(encoding="utf-8-sig").splitlines() if x.strip() and not x.startswith("#")]
-            paths = [live.path_of(p) or p for p in paths]
+            paths = [live.path_of(p, query=True) or p for p in paths]
             if not paths or any(not p.startswith("/") for p in paths):
                 raise Stop("%s needs one path per line, such as /pricing" % a.pages)
             source = a.pages
@@ -321,14 +367,14 @@ def main(argv=None):
                 unread.append("%s (live answers %s)" % (path, s1 or "nothing"))
                 continue
             s2, t2, r2, end = new.get(path)
-            to, to1 = new.path_of(end) or end, live.path_of(end1) or end1
-            if s2 == 200 and to1.rstrip("/") != path.rstrip("/") and to.rstrip("/") == path.rstrip("/"):
+            to, to1, asked = new.path_of(end) or end, live.path_of(end1) or end1, path.split("?")[0]
+            if s2 == 200 and to1.rstrip("/") != asked.rstrip("/") and to.rstrip("/") == asked.rstrip("/"):
                 unread.append("%s (live leads to %s)" % (path, to1[:200]))
                 continue
             done += 1
             if s2 != 200:
                 found = [("STOP", "gone: the new site answers %s. Bring it back or set a redirect%s" % (s2 or "nothing", " (a folder has no redirects: check yours by hand)" if new.folder else ""))]
-            elif to.rstrip("/") != path.rstrip("/"):
+            elif to.rstrip("/") != asked.rstrip("/"):
                 found = [("STOP", "sent to the home page. A visitor loses the page and Google may treat it as gone")] if to == "/" else [
                     ("LOOK", "leads to %s now. Not compared" % to[:200])]
             else:
@@ -345,6 +391,8 @@ def main(argv=None):
         print("\n%d pages compared, taken from %s. STOP %d, LOOK %d%s." % (done, source, stops, looks, ", accepted %d" % waived if waived else ""))
         if unread:
             print("Not compared: " + plain(few(unread, 8)))
+        if live.lost:
+            print("Sitemap files not read, so their pages are missing here: " + plain(few(live.lost, 8)))
         if cut:
             print("%d more pages are over --limit %d and were not looked at." % (cut, a.limit))
         print("DO NOT PUBLISH YET." if stops else "Nothing is lost on these pages. Send one test through each form before you publish.")

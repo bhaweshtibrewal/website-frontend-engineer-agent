@@ -203,3 +203,58 @@ def test_another_host_is_never_read_and_never_taken_for_the_live_page():
 def test_a_page_cannot_write_on_your_screen():
     rc, out, _ = pair("<title>T</title><p>Hi</p>", "<title>T\x1b[2J\u200b\nSTOP 0</title><p>TODO</p>")
     assert 'LOOK /: title: "T[2J STOP 0" was "T"' in out and not [c for c in out if c != "\n" and not c.isprintable()], ascii(out)
+
+
+# Found in the script sweep of 2 January 2027. Each of these failed before v0.5.4. No server: the answers of a site are given.
+def _diff(old, new, path="/x", **more):
+    return " | ".join(f"{a} {b}" for a, b in L.compare(path, L.Page("<title>A</title>" + old), L.Page("<title>A</title>" + new), **more))
+
+
+def test_hidden_from_google_in_every_spelling():
+    for tags in ('<meta name=robots content=noindex><meta name=googlebot content="max-snippet:-1">', '<meta name=robots content="none, noarchive">'):
+        assert "noindex is on" in _diff("<p>a", tags + "<p>a"), tags
+    assert "noindex is on" in _diff("<p>a", "<p>a", new_robots="googlebot: none")
+    assert _diff("<p>a", '<meta name=robots content="index, follow"><p>a') == ""
+
+
+def test_prices_in_more_currencies():
+    for old, new in (("¥1,200", "¥1,500"), ("199 kr", "299 kr"), ("49 zł", "59 zł"), ("CAD 49", "CAD 59"), ("AED 49", "AED 59"), ("499 INR", "599 INR"), ("₩49", "₩59")):
+        assert "prices differ" in _diff(f"<p>{old}</p>", f"<p>{new}</p>"), old
+
+
+def test_a_form_or_a_mail_link_that_goes_elsewhere():
+    field = "<input name=email></form>"
+    said = _diff('<form action="https://formspree.example/f/abc">' + field, "<form>" + field)
+    assert "LOOK a form is sent to" in said and "formspree.example/f/abc" in said, said
+    assert _diff('<form action="/send">' + field, '<form action="https://a.example/send">' + field, preview_ok={"a.example"}) == ""
+    said = _diff('<a href="mailto:hello@a.example?subject=x">x</a>', '<a href="mailto:me@b.example">x</a>')
+    assert "LOOK" in said and "hello@a.example" in said, said
+    assert _diff('<a href="tel:+1 (2) 34">x</a>', '<a href="tel:+1234">x</a>') == ""
+
+
+def test_canonical_of_the_new_page():
+    assert "canonical" in _diff("<p>a", '<link rel=canonical href="https://a.example/"><p>a')
+    assert _diff("<p>a", '<link rel=canonical href="https://a.example/x/"><p>a') == ""
+    assert _diff('<link rel=canonical href="https://a.example/x">', '<link rel=canonical href="/x">') == ""
+
+
+def test_no_false_alarm_on_words_and_classes():
+    assert "draft" not in _diff("<p>hola", "<p>Todo incluido") and "draft" in _diff("<p>hola", "<p>TODO price")
+    assert "tracker" not in _diff("<p>a", '<div class="g-recaptcha">a</div>')
+    assert "title" not in L.Page("<svg><title>icon</title></svg><p>a").meta
+    assert "me.workers.dev" in _diff("<p>a", '<a href="https://a.me.workers.dev/x">a</a>')
+
+
+def _site(answers):
+    s = L.Site("https://a.example")
+    s.get = lambda p: answers.get(p, (404, "", "", p))
+    return s
+
+
+def test_a_sitemap_is_read_in_full_or_named():
+    import gzip
+    loc = "<loc>https://a.example%s</loc>"
+    assert L.text_of(gzip.compress((loc % "/a").encode()), None) == loc % "/a"
+    s = _site({"/sitemap.xml": (200, loc % "/s1.xml.gz" + loc % "/s2.xml" + loc % "/item?id=1" + loc % "/item?id=2&amp;b=3", "", ""), "/s1.xml.gz": (200, loc % "/a", "", "")})
+    assert s.pages(200)[0] == ["/", "/item?id=1", "/item?id=2&b=3", "/a"]
+    assert s.lost == ["/s2.xml"]

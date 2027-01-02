@@ -1,7 +1,7 @@
 {
   "name": "website-frontend-engineer-agent",
   "description": "Use when a marketing site page needs building or checking: a redesign or a rebuilt site that is about to go live, a new homepage section from a design, a prototype page ported into your site, dark leftovers in a light theme, a lead form, share images and structured data for blog posts or a whole-site audit for contrast, overflow and console errors before launch. Compares the new site with the live one and lists what you would lose: pages, prices, legal text, forms, Google. Builds from your components in light and dark. Not for screens inside an app (use app-frontend-engineer-agent), robots, sitemap and llms.txt (use seo-implementation-engineer-agent) or moving a site to a new platform (use website-migration-specialist-agent).",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
